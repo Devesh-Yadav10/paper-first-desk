@@ -74,7 +74,8 @@ bundled in this repository.
 
 See [docs/gates.md](docs/gates.md) for the full gate list: data → idea →
 test → judge → allocation → paper → audit. There is deliberately no
-"go live" gate in this project.
+"go live" gate in this project. See the [worked rejected verdict](docs/reading-a-verdict.md)
+for an example of interpreting the Judge output.
 
 ## Limitations
 
