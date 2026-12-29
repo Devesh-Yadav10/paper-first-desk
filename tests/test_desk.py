@@ -211,6 +211,27 @@ class DeskTest(unittest.TestCase):
         with open(fills, encoding="utf-8") as fh:
             self.assertEqual(len(list(csv.DictReader(fh))), 1)
 
+    def test_allocate_reports_malformed_returns(self):
+        path = os.path.join(self.dir, "returns.csv")
+        for values, column in [
+            (["0.01", "oops"], "wild"),
+            (["", "0.02"], "calm"),
+            (["0.01"], "wild"),
+            (["0.01", "0.02", "0.03"], "4"),
+            (["NaN", "0.02"], "calm"),
+            (["0.01", "inf"], "wild"),
+        ]:
+            with self.subTest(values=values):
+                with open(path, "w", newline="", encoding="utf-8") as fh:
+                    writer = csv.writer(fh)
+                    writer.writerow(["timestamp", "calm", "wild"])
+                    writer.writerow(["2024-01-01", "0.01", "0.02"])
+                    writer.writerow(["2024-01-02", *values])
+                code, out = run("allocate", path)
+                self.assertEqual(code, 2)
+                self.assertIn("row 3", out["error"])
+                self.assertIn(f"column {column}", out["error"])
+
     def test_allocate_caps_and_correlated_share_slot(self):
         path = os.path.join(self.dir, "returns.csv")
         with open(path, "w", newline="", encoding="utf-8") as fh:

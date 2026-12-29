@@ -421,8 +421,19 @@ def cmd_allocate(args):
     rows = read_rows(args.csv)
     if not rows:
         return emit({"error": "empty returns file"}, 2)
-    names = [k for k in rows[0].keys() if k != "timestamp"]
-    series = {n: [float(r[n]) for r in rows] for n in names}
+    names = [key for key in rows[0] if key not in ("timestamp", None)]
+    series = {name: [] for name in names}
+    for row_num, row in enumerate(rows, start=2):
+        if None in row:  # DictReader stores fields beyond the header under None.
+            return emit({"error": f"extra value at row {row_num}, column {len(row)}"}, 2)
+        for name in names:
+            try:
+                value = float(row[name])
+            except (TypeError, ValueError):
+                return emit({"error": f"invalid return at row {row_num}, column {name}"}, 2)
+            if not math.isfinite(value):
+                return emit({"error": f"non-finite return at row {row_num}, column {name}"}, 2)
+            series[name].append(value)
     vols = {n: stdev(series[n]) for n in names}
     corrs = {a: {b: round(correlation(series[a], series[b]), 3) for b in names} for a in names}
 
