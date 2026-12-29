@@ -47,7 +47,7 @@ def emit(obj, code=0):
 
 
 def read_rows(path):
-    with open(path, newline="", encoding="utf-8") as fh:
+    with open(path, newline="", encoding="utf-8-sig") as fh:
         return list(csv.DictReader(fh))
 
 
