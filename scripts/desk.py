@@ -309,6 +309,8 @@ def positions_for(closes, strategy, fast, slow, dip_pct, hold_days):
                 if closes[t] < ma * (1 - dip_pct / 100.0):
                     hold_until = t + hold_days
             pos[t] = 1 if t <= hold_until else 0
+    elif strategy == "buyhold":
+        pos = [1] * len(closes)
     else:
         raise ValueError(f"unknown strategy {strategy}")
     return pos
@@ -699,7 +701,8 @@ def main(argv=None):
 
     p = sub.add_parser("backtest")
     p.add_argument("csv"); p.add_argument("--symbol")
-    p.add_argument("--strategy", choices=["trend", "reversal"], default="trend")
+    p.add_argument("--strategy", choices=["trend", "reversal", "buyhold"], default="trend",
+                   help="example strategy (buyhold is the baseline after costs)")
     p.add_argument("--fast", type=int, default=20); p.add_argument("--slow", type=int, default=100)
     p.add_argument("--dip-pct", type=float, default=5.0); p.add_argument("--hold-days", type=int, default=5)
     p.add_argument("--fee-bps", type=nonnegative_cost, default=10); p.add_argument("--slippage-bps", type=nonnegative_cost, default=5)

@@ -58,7 +58,7 @@ blocked/rejected — so the tools compose in shell scripts and CI.
 | `init --project DIR` | Create a paper project (config, trial log, reports) |
 | `check-data CSV [--second CSV]` | Validate price data; flag outliers and source disagreements |
 | `regime CSV` | Volatility regime and suggested position size |
-| `backtest CSV --strategy trend\|reversal` | Walk-forward backtest with fees/slippage; `--log-trial` records the attempt |
+| `backtest CSV --strategy trend\|reversal\|buyhold` | Walk-forward backtest with fees/slippage (`buyhold` is the baseline); `--log-trial` records the attempt |
 | `judge ...` | Trial-adjusted verdict: pass only with enough trades and evidence |
 | `allocate CSV` | Correlation-aware allocation with a per-strategy cap |
 | `guard` / `paper-order` | Risk checks (daily loss, drawdown, kill switch) and idempotent paper fills |
