@@ -146,6 +146,17 @@ class DeskTest(unittest.TestCase):
         with open(trials, encoding="utf-8") as fh:
             self.assertEqual(len(list(csv.DictReader(fh))), 1)
 
+    def test_backtest_buyhold_baseline_charges_entry_cost(self):
+        prices = os.path.join(self.dir, "prices.csv")
+        write_prices(prices, trending_closes(160))
+        code, out = run("backtest", prices, "--strategy", "buyhold",
+                        "--fee-bps", "10", "--slippage-bps", "5")
+        self.assertEqual(code, 0)
+        self.assertEqual(out["strategy"], "buyhold")
+        self.assertEqual(out["trades"], 1)
+        self.assertAlmostEqual(out["costs_paid_fraction"], 0.0015, places=6)
+        self.assertLess(out["total_return"], out["buyhold_total_return"])
+
     def test_judge_pass_mark_rises_and_rejects_luck(self):
         code, out = run("judge", "--t-stat", "2.5", "--trials", "1000",
                         "--sharpe", "1.2", "--buyhold-sharpe", "0.8", "--trades", "150")
