@@ -730,6 +730,23 @@ def nonnegative_cost(value):
     return cost
 
 
+def positive_volatility(value):
+    target = float(value)
+    if not math.isfinite(target) or target <= 0:
+        raise argparse.ArgumentTypeError("target volatility must be a finite positive number")
+    return target
+
+
+def positive_periods(value):
+    try:
+        periods = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("periods per year must be a positive integer") from None
+    if periods <= 0 or periods > sys.float_info.max:
+        raise argparse.ArgumentTypeError("periods per year must be a finite positive integer")
+    return periods
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -742,8 +759,8 @@ def main(argv=None):
 
     p = sub.add_parser("regime")
     p.add_argument("csv"); p.add_argument("--symbol")
-    p.add_argument("--target-vol", type=float, default=0.15)
-    p.add_argument("--periods-per-year", type=int, default=365)
+    p.add_argument("--target-vol", type=positive_volatility, default=0.15)
+    p.add_argument("--periods-per-year", type=positive_periods, default=365)
     p.set_defaults(fn=cmd_regime)
 
     p = sub.add_parser("backtest")

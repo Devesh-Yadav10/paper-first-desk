@@ -283,6 +283,35 @@ class DeskTest(unittest.TestCase):
         self.assertIn(["calm", "calm_twin"], out["groups_sharing_a_slot"])
         self.assertAlmostEqual(sum(out["allocation"].values()) + out["cash"], 1.0, places=3)
 
+    def test_regime_rejects_invalid_parameters_before_reading_data(self):
+        for flag, values in (
+            ("--target-vol", ("0", "-0.1", "nan", "inf", "-inf")),
+            ("--periods-per-year", ("0", "-1", "nan", "inf", "-inf", "1.5", "9" * 400)),
+        ):
+            for value in values:
+                with self.subTest(flag=flag, value=value):
+                    proc = subprocess.run([sys.executable, DESK, "regime",
+                                           "missing.csv", f"{flag}={value}"],
+                                          capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2)
+                    self.assertIn(flag, proc.stderr)
+                    self.assertIn("positive", proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+
+    def test_regime_labels_calm_and_wild_series(self):
+        prices = os.path.join(self.dir, "prices.csv")
+        for label, closes in (("calm", [100] * 12), ("wild", [100, 110] * 6)):
+            with self.subTest(label=label):
+                write_prices(prices, closes)
+                code, out = run("regime", prices, "--target-vol", "0.2",
+                                "--periods-per-year", "252")
+                self.assertEqual((code, out["label"]), (0, label))
+                self.assertEqual(out["target_volatility"], 0.2)
+                if label == "calm":
+                    self.assertEqual(out["size"], 1.0)
+                else:
+                    self.assertTrue(0 < out["size"] < 1.0)
+
     def test_regime_and_auditor(self):
         prices = os.path.join(self.dir, "prices.csv")
         write_prices(prices, trending_closes(200))
