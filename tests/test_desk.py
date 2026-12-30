@@ -74,6 +74,31 @@ class DeskTest(unittest.TestCase):
             fh.write("2024-01-01,DEMO,100,101,99,100,1000,synthetic-test\n")
         code, out = run("check-data", path)
         self.assertEqual((code, out["verdict"], out["rows_checked"]), (0, "CLEAN", 1))
+        self.assertNotIn("missing_columns", out)
+
+    def test_check_data_reports_missing_required_columns_by_name(self):
+        missing_cols = os.path.join(self.dir, "missing_cols.csv")
+        with open(missing_cols, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(["timestamp", "symbol", "open", "high", "low", "volume"])
+            writer.writerow(["2024-01-01", "DEMO", 100, 101, 99, 1000])
+        code, out = run("check-data", missing_cols)
+        self.assertEqual((code, out["verdict"], out["rows_checked"]), (2, "BLOCKED", 0))
+        self.assertEqual(out["missing_columns"], ["close", "source"])
+        self.assertEqual(len(out["blocked"]), 1)
+        self.assertIsNone(out["blocked"][0]["row"])
+        problems_text = " ".join(out["blocked"][0]["problems"])
+        self.assertIn("close", problems_text)
+        self.assertIn("source", problems_text)
+        self.assertNotIn("unparseable", problems_text)
+
+        missing_header_only = os.path.join(self.dir, "missing_header_only.csv")
+        with open(missing_header_only, "w", newline="", encoding="utf-8") as fh:
+            fh.write("\ufeffsymbol,open,high,low,close,volume,source\n")
+        code, out = run("check-data", missing_header_only)
+        self.assertEqual((code, out["verdict"], out["rows_checked"]), (2, "BLOCKED", 0))
+        self.assertEqual(out["missing_columns"], ["timestamp"])
+        self.assertTrue(any("timestamp" in p for b in out["blocked"] for p in b["problems"]))
 
     def test_check_data_flags_out_of_order_timestamps_per_symbol(self):
         disordered = os.path.join(self.dir, "disordered.csv")

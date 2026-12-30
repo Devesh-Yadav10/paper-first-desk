@@ -46,9 +46,28 @@ def emit(obj, code=0):
     return code
 
 
-def read_rows(path):
+REQUIRED_DATA_COLUMNS = (
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "source",
+)
+
+
+def read_csv(path):
     with open(path, newline="", encoding="utf-8-sig") as fh:
-        return list(csv.DictReader(fh))
+        reader = csv.DictReader(fh)
+        fieldnames = list(reader.fieldnames or [])
+        return fieldnames, list(reader)
+
+
+def read_rows(path):
+    _, rows = read_csv(path)
+    return rows
 
 
 def parse_ts(text):
@@ -149,7 +168,24 @@ def cmd_init(args):
 # ---------------------------------------------------------------- data
 
 def cmd_check_data(args):
-    rows = read_rows(args.csv)
+    fieldnames, rows = read_csv(args.csv)
+    if fieldnames:
+        present = set(fieldnames)
+        missing = [col for col in REQUIRED_DATA_COLUMNS if col not in present]
+        if missing:
+            return emit({
+                "rows_checked": 0,
+                "second_source_rows_compared": 0,
+                "missing_columns": missing,
+                "blocked": [{
+                    "row": None,
+                    "key": None,
+                    "problems": [f"missing required columns: {', '.join(missing)}"],
+                }],
+                "confirmed_outliers": [],
+                "second_source_disagreements": [],
+                "verdict": "BLOCKED",
+            }, 2)
     if not rows:
         return emit({
             "rows_checked": 0,
