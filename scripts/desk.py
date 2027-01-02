@@ -670,7 +670,15 @@ def cmd_paper_order(args):
 
 def cmd_auditor(args):
     rows = read_rows(args.paper_returns)
-    returns = [float(r["return"]) for r in rows]
+    returns = []
+    for index, row in enumerate(rows, start=1):
+        try:
+            value = float(row.get("return"))
+        except (TypeError, ValueError):
+            return emit({"error": f"missing or invalid return in data row {index}"}, 2)
+        if not math.isfinite(value):
+            return emit({"error": f"non-finite return in data row {index}"}, 2)
+        returns.append(value)
     if not returns:
         return emit({"error": "no paper returns"}, 2)
     n = len(returns)
