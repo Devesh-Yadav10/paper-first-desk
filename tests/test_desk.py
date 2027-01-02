@@ -312,6 +312,18 @@ class DeskTest(unittest.TestCase):
                 else:
                     self.assertTrue(0 < out["size"] < 1.0)
 
+    def test_auditor_rejects_bad_returns_before_issuing_an_action(self):
+        paper = os.path.join(self.dir, "paper.csv")
+        for invalid in ("NaN", "1e999", "-inf", "oops", ""):
+            with self.subTest(invalid=invalid):
+                with open(paper, "w", newline="", encoding="utf-8") as fh:
+                    csv.writer(fh).writerows([["return"], ["0.01"], [invalid]])
+                code, out = run("auditor", "--paper-returns", paper,
+                                "--test-mean-daily", "0", "--daily-vol", "0.02")
+                self.assertEqual(code, 2)
+                self.assertIn("row 2", out["error"])
+                self.assertNotIn("action", out)
+
     def test_regime_and_auditor(self):
         prices = os.path.join(self.dir, "prices.csv")
         write_prices(prices, trending_closes(200))
